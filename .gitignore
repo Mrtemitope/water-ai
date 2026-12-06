@@ -1,3 +1,10 @@
+# --- FRONTEND & BUILD ARTIFACTS ---
+node_modules/
+water-ai-frontend/node_modules/
+water-ai-frontend/build/
+.DS_Store
+
+
 # --- WATER AI SECURITY ---
 .env
 .envrc

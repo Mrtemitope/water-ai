@@ -1,35 +1,40 @@
 # app/ai/brain.py
-from app.ai.prompts import SYSTEM_PROMPT
+from app.constants import SYSTEM_PROMPT
+from app.agents.action_router import action_router
 
 class WaterBrain:
     def __init__(self):
-        # We KEEP your centralized prompt from prompts.py
-        self.system_prompt = SYSTEM_PROMPT
-        
-        # NEW: The "Working Memory" list
-        self.chat_history = []
+        self.base_system_prompt = SYSTEM_PROMPT
 
-    def prepare_messages(self, user_input: str):
+    def prepare_messages(self, user_input: str, history: str = "", context: str = ""):
         """
-        Formats the conversation for the LLM, now including history.
+        Responsibility: Package everything for the AI model.
+        Elite Architecture: Combines Persona, Memory, History, and Dynamic Tools.
+        Cognitive Instruction block to prevent instruction drift.
         """
-        # 1. Start with the foundational rules
-        messages = [{"role": "system", "content": self.system_prompt}]
+
+        available_tools = action_router.get_available_tools()
+
+        tools_text = "None available at the moment."
+        if available_tools:
+            tools_text = "\n".join([f"    - `{name}`: {desc}" for name, desc in available_tools.items()])
+
+        dynamic_prompt = self.base_system_prompt.replace(
+            "### OPERATIONAL CAPABILITIES & AVAILABLE TOOLS",
+            f"### OPERATIONAL CAPABILITIES\n-  **Available Tools:**\n{tools_text}\n"
+        )
+
+        master_instruction = (
+            f"{dynamic_prompt}\n\n"
+            f"### DYNAMIC CONTEXT (Long-Term Memory)\n{context}\n\n"
+            f"### RECENT CONVERSATION HISTORY\n{history}"
+        )
         
-        # 2. Add the history (last 10 exchanges to keep it focused)
-        for entry in self.chat_history[-10:]:
-            messages.append(entry)
-            
-        # 3. Add the brand new message from the user
-        messages.append({"role": "user", "content": user_input})
+        messages = [
+            {"role": "system", "content": master_instruction},
+            {"role": "user", "content": user_input}
+        ]
         
         return messages
 
-    def add_to_memory(self, user_text: str, ai_text: str):
-        """Stores the exchange in the Working Memory."""
-        self.chat_history.append({"role": "user", "content": user_text})
-        self.chat_history.append({"role": "assistant", "content": ai_text})
-
-# --- THE MISSING INGREDIENT ---
-# This instance name MUST be 'water_thinker' so ai_service.py can use it
 water_thinker = WaterBrain()

@@ -1,5 +1,6 @@
 # app/models.py
-from sqlalchemy import Column, Integer, String, Text, DateTime, ForeignKey, func
+import json
+from sqlalchemy import Column, Integer, String, Text, DateTime, ForeignKey, func, JSON
 from sqlalchemy.ext.declarative import declarative_base
 from sqlalchemy.orm import relationship
 
@@ -45,3 +46,14 @@ class UserKnowledge(Base):
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     
     user = relationship("User", back_populates="knowledge")
+
+class PendingAction(Base):
+    __tablename__ = "pending_actions"
+    id = Column(Integer, primary_key=True, index=True)
+    session_uuid = Column(String, ForeignKey("sessions.session_uuid"), index=True)
+    tool_name = Column(String, nullable=False)
+    arguments = Column(JSON, nullable=False)
+    status = Column(String, default="PENDING")
+    result = Column(Text, nullable=True)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+    updated_at = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
